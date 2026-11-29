@@ -262,12 +262,8 @@ namespace TsMap
                                 continue;
                             }
 
+                            // "auto" lane counts (-2) are resolved when the prefab is loaded (TsPrefab.ResolveAutoLaneCounts)
                             var mapPointLaneCount = mapPoint.LaneCount;
-
-                            if (mapPointLaneCount == -2 && i < prefabItem.Prefab.PrefabNodes.Count)
-                            {
-                                if (mapPoint.ControlNodeIndex != -1) mapPointLaneCount = prefabItem.Prefab.PrefabNodes[mapPoint.ControlNodeIndex].LaneCount;
-                            }
 
                             foreach (var neighbourPointIndex in mapPoint.Neighbours) // TODO: Fix connection between road segments
                             {
@@ -280,19 +276,7 @@ namespace TsMap
                                 var roadYaw = Math.Atan2(neighbourPoint.Z - mapPoint.Z, neighbourPoint.X - mapPoint.X);
 
                                 var neighbourLaneCount = neighbourPoint.LaneCount;
-
-                                if (neighbourLaneCount == -2 && neighbourPointIndex < prefabItem.Prefab.PrefabNodes.Count)
-                                {
-                                    if (neighbourPoint.ControlNodeIndex != -1) neighbourLaneCount = prefabItem.Prefab.PrefabNodes[neighbourPoint.ControlNodeIndex].LaneCount;
-                                }
-
-                                if (mapPointLaneCount == -2 && neighbourLaneCount != -2) mapPointLaneCount = neighbourLaneCount;
-                                else if (neighbourLaneCount == -2 && mapPointLaneCount != -2) neighbourLaneCount = mapPointLaneCount;
-                                else if (mapPointLaneCount == -2 && neighbourLaneCount == -2)
-                                {
-                                    Logger.Instance.Debug($"Could not find lane count for ({i}, {neighbourPointIndex}), defaulting to 1 for {prefabItem.Prefab.FilePath}");
-                                    mapPointLaneCount = neighbourLaneCount = 1;
-                                }
+                                if (neighbourLaneCount < 0) neighbourLaneCount = mapPointLaneCount; // road point linked to a polygon point
 
                                 var cornerCoords = new List<PointF>();
 

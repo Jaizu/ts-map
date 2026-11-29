@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using TsMap.FileSystem;
 using TsMap.TsItem;
@@ -75,26 +75,28 @@ namespace TsMap
                     {
                         item = new TsRoadItem(this, lastOffset);
                         lastOffset += item.BlockSize;
-                        if (item.Valid && !item.Hidden) Mapper.Roads.Add((TsRoadItem) item);
+                        if (item.Valid) Mapper.Roads.Add((TsRoadItem) item); // hidden (closed / behind barriers) kept: drawn dimmed, never routed
                         break;
                     }
                     case TsItemType.Prefab:
                     {
                         item = new TsPrefabItem(this, lastOffset);
                         lastOffset += item.BlockSize;
-                        if (item.Valid && !item.Hidden) Mapper.Prefabs.Add((TsPrefabItem) item);
+                        if (item.Valid) Mapper.Prefabs.Add((TsPrefabItem) item); // hidden kept, see roads
                         break;
                     }
                     case TsItemType.Model: // used to all be in .aux files, not sure why some are now in .base files
                     {
                         item = new TsModelItem(this, lastOffset);
                         lastOffset += item.BlockSize;
+                        if (item.Valid && !item.Hidden) Mapper.Models.Add((TsModelItem) item);
                         break;
                     }
                     case TsItemType.Company:
                     {
                         item = new TsCompanyItem(this, lastOffset);
                         lastOffset += item.BlockSize;
+                        if (item.Valid) Mapper.Companies.Add((TsCompanyItem) item);
                         break;
                     }
                     case TsItemType.Service:

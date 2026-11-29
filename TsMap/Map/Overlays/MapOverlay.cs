@@ -2,6 +2,20 @@
 
 namespace TsMap.Map.Overlays
 {
+    /// <summary>Snapshot of a map overlay (icon) exposed to code outside TsMap.</summary>
+    public class MapOverlayInfo
+    {
+        public string Name { get; set; }
+        public string TypeName { get; set; }
+        public OverlayType Kind { get; set; }
+        public float X { get; set; }
+        public float Z { get; set; }
+        public byte ZoomLevelVisibility { get; set; }
+        public byte DlcGuard { get; set; }
+        public bool IsSecret { get; set; }
+        public Bitmap Bitmap { get; set; }
+    }
+
     internal class MapOverlay
     {
         private readonly OverlayImage _overlayImage;

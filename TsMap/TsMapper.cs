@@ -39,6 +39,17 @@ namespace TsMap
         public readonly List<TsMapAreaItem> MapAreas = new List<TsMapAreaItem>();
         public readonly List<TsCityItem> Cities = new List<TsCityItem>();
         public readonly List<TsFerryItem> FerryConnections = new List<TsFerryItem>();
+        public readonly List<TsCompanyItem> Companies = new List<TsCompanyItem>();
+        public readonly List<TsModelItem> Models = new List<TsModelItem>();
+
+        /// <summary>Also parse .aux sector files (placed models for building footprints). Slower.</summary>
+        public bool LoadAuxSectors { get; set; }
+
+        /// <summary>
+        /// Bounding boxes (model space, metres) of building models, by model token: from def/world/model*.sii
+        /// (model_desc paths under model/building or model/panorama/...building) and each model's .pmg header.
+        /// </summary>
+        public readonly Dictionary<ulong, ModelBox> ModelBoxes = new Dictionary<ulong, ModelBox>();
 
         public readonly Dictionary<ulong, TsNode> Nodes = new Dictionary<ulong, TsNode>();
 
@@ -194,6 +205,44 @@ namespace TsMap
             }
         }
 
+        private void ParseModelFiles()
+        {
+            var worldDirectory = UberFileSystem.Instance.GetDirectory("def/world");
+            if (worldDirectory == null) return;
+            foreach (var fileName in worldDirectory.GetFiles("model"))
+            {
+                if (!fileName.StartsWith("model") || !fileName.EndsWith(".sii")) continue;
+                var file = UberFileSystem.Instance.GetFile($"def/world/{fileName}");
+                if (file == null) continue;
+                var token = 0UL;
+                foreach (var line in Encoding.UTF8.GetString(file.Entry.Read()).Split('\n'))
+                {
+                    var (validLine, key, value) = SiiHelper.ParseLine(line);
+                    if (!validLine) continue;
+                    if (key == "model_def")
+                    {
+                        var parts = value.Split('.');
+                        token = parts.Length > 1 ? ScsToken.StringToToken(SiiHelper.Trim(parts[1].Replace("{", ""))) : 0;
+                    }
+                    else if (key == "model_desc" && token != 0 && value.Contains('"'))
+                    {
+                        var path = PathHelper.EnsureLocalPath(value.Split('"')[1]);
+                        if (path.EndsWith(".pmd") && IsBuildingModel(path) && !ModelBoxes.ContainsKey(token))
+                        {
+                            var box = ModelBox.FromPmg(path.Substring(0, path.Length - 4) + ".pmg");
+                            if (box != null) ModelBoxes[token] = box;
+                        }
+                        token = 0;
+                    }
+                }
+            }
+            Logger.Instance.Info($"Loaded {ModelBoxes.Count} building model boxes");
+        }
+
+        private static bool IsBuildingModel(string path) =>
+            path.StartsWith("model/building/") || path.StartsWith("model2/building/") ||
+            ((path.StartsWith("model/panorama/") || path.StartsWith("model2/panorama/")) && path.Contains("building"));
+
         private void ParseRoadLookFiles()
         {
             var worldDirectory = UberFileSystem.Instance.GetDirectory("def/world");
@@ -334,6 +383,7 @@ namespace TsMap
 
             startTime = DateTime.Now.Ticks;
             ParseRoadLookFiles();
+            ParseModelFiles();
             Logger.Instance.Info($"Loaded {_roadLookup.Count} roads in {(DateTime.Now.Ticks - startTime) / TimeSpan.TicksPerMillisecond}ms");
 
             startTime = DateTime.Now.Ticks;
@@ -375,6 +425,8 @@ namespace TsMap
                 }
 
                 _sectorFiles.AddRange(mapFileDir.GetFilesByExtension($"map/{mapName}", ".base"));
+                // .aux sectors hold most placed models (buildings etc.); read for building footprints.
+                if (LoadAuxSectors) _sectorFiles.AddRange(mapFileDir.GetFilesByExtension($"map/{mapName}", ".aux"));
             }
         }
 
@@ -565,6 +617,23 @@ namespace TsMap
             }
 
             File.WriteAllText(Path.Combine(path, "Overlays.json"), overlaysJArr.ToString(Formatting.Indented));
+        }
+
+        /// <summary>Public, read-only view of every map icon (overlay) for external exporters.</summary>
+        public IEnumerable<MapOverlayInfo> GetMapOverlays()
+        {
+            return OverlayManager.GetOverlays().Select(o => new MapOverlayInfo
+            {
+                Name = o.OverlayName,
+                TypeName = o.TypeName,
+                Kind = o.OverlayType,
+                X = o.Position.X,
+                Z = o.Position.Y,
+                ZoomLevelVisibility = o.ZoomLevelVisibility,
+                DlcGuard = o.DlcGuard,
+                IsSecret = o.IsSecret,
+                Bitmap = o.GetBitmap(),
+            });
         }
 
         public void UpdateEdgeCoords(TsNode node)

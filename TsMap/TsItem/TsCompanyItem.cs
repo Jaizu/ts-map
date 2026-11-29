@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -14,6 +14,14 @@ namespace TsMap.TsItem
     {
         private ulong _companyNameToken;
         private ulong _prefabUid;
+        private ulong _cityToken;
+
+        /// <summary>Company token, e.g. "posped" (what telemetry reports as the destination company id).</summary>
+        public string CompanyName => ScsToken.TokenToString(_companyNameToken);
+        /// <summary>City token, e.g. "frankfurt" (telemetry's destination city id).</summary>
+        public string CityName => ScsToken.TokenToString(_cityToken);
+        /// <summary>Uid of the prefab (yard) this company sits in.</summary>
+        public ulong PrefabUid => _prefabUid;
 
         public TsCompanyItem(TsSector sector, int startOffset) : base(sector, startOffset)
         {
@@ -37,6 +45,7 @@ namespace TsMap.TsItem
             DlcGuard = MemoryHelper.ReadUint8(Sector.Stream, fileOffset + 0x01);
 
             _companyNameToken = MemoryHelper.ReadUInt64(Sector.Stream, fileOffset += 0x05); // 0x05(flags)
+            _cityToken = MemoryHelper.ReadUInt64(Sector.Stream, fileOffset + 0x08);
 
             _prefabUid = MemoryHelper.ReadUInt64(Sector.Stream, fileOffset += 0x08 + 0x08); // 0x08(_companyNameToken) + 0x08(city_name)
 
@@ -59,6 +68,7 @@ namespace TsMap.TsItem
             DlcGuard = MemoryHelper.ReadUint8(Sector.Stream, fileOffset + 0x01);
 
             _companyNameToken = MemoryHelper.ReadUInt64(Sector.Stream, fileOffset += 0x05); // 0x05(flags)
+            _cityToken = MemoryHelper.ReadUInt64(Sector.Stream, fileOffset + 0x08);
 
             _prefabUid = MemoryHelper.ReadUInt64(Sector.Stream, fileOffset += 0x08 + 0x08); // 0x08(_companyNameToken) + 0x08(city_name)
 
@@ -83,6 +93,7 @@ namespace TsMap.TsItem
             DlcGuard = MemoryHelper.ReadUint8(Sector.Stream, fileOffset + 0x01);
 
             _companyNameToken = MemoryHelper.ReadUInt64(Sector.Stream, fileOffset += 0x05); // 0x05(flags)
+            _cityToken = MemoryHelper.ReadUInt64(Sector.Stream, fileOffset + 0x08);
 
             _prefabUid = MemoryHelper.ReadUInt64(Sector.Stream, fileOffset += 0x08 + 0x08); // 0x08(_companyNameToken) + 0x08(city_name)
 
@@ -101,6 +112,7 @@ namespace TsMap.TsItem
             var fileOffset = startOffset + 0x34; // Set position at start of flags
             DlcGuard = MemoryHelper.ReadUint8(Sector.Stream, fileOffset + 0x01);
 
+            _cityToken = MemoryHelper.ReadUInt64(Sector.Stream, fileOffset + 0x05); // linked_city_name
             _prefabUid = MemoryHelper.ReadUInt64(Sector.Stream, fileOffset += 0x05 + 0x08); // 0x05(flags) + 0x08(linked_city_name)
 
             _companyNameToken = MemoryHelper.ReadUInt64(Sector.Stream, fileOffset += 0x08); // 0x08(_prefabUid)

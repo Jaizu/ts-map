@@ -26,6 +26,13 @@ namespace TsMap.FileSystem
         /// <returns>Whether or not the file was parsed correctly</returns>
         public bool AddSourceFile(string path)
         {
+            if (Directory.Exists(path)) // mod mounted as a folder (Steam Workshop loose files)
+            {
+                var folder = new Folder.DirectoryArchiveFile(path);
+                if (!folder.Parse()) return false;
+                _archiveFiles.Add(folder);
+                return true;
+            }
             if (!File.Exists(path))
             {
                 Logger.Instance.Error($"Could not find file '{path}'");

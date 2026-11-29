@@ -16,6 +16,9 @@ namespace TsMap
 
         protected TsPrefabLook() : this(new List<PointF>()) { }
 
+        /// <summary>World-space (X, Z) points of this look, for exporters that do not draw with GDI+.</summary>
+        public IReadOnlyList<PointF> GetPoints() => Points;
+
         public void AddPoint(PointF p)
         {
             Points.Add(p);
